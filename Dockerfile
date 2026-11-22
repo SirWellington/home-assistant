@@ -26,7 +26,7 @@ WORKDIR /usr/src
 COPY rootfs /
 
 # Add go2rtc binary
-COPY --from=ghcr.io/alexxit/go2rtc:1.9.14@sha256:675c318b23c06fd862a61d262240c9a63436b4050d177ffc68a32710d9e05bae /usr/local/bin/go2rtc /bin/go2rtc
+COPY --from=ghcr.io/alexxit/go2rtc:1.9.15@sha256:e098de5c2f8040dc3d4784ed2d5cfdac3b0979f9349afe587ef6a670a14b9f4d /usr/local/bin/go2rtc /bin/go2rtc
 
 ## Setup Home Assistant Core dependencies
 COPY --parents requirements.txt homeassistant/package_constraints.txt homeassistant/
@@ -44,9 +44,9 @@ COPY requirements_all.txt home_assistant_frontend-* home_assistant_intents-* hom
 # git blob in the build context is truncated by Docker's git context
 # fetch, which breaks the zip. Download it and verify the checksum.
 RUN curl -fsSL \
-    -o homeassistant/home_assistant_frontend-20260930.5-py3-none-any.whl \
-    "https://github.com/SirWellington/home-assistant/releases/download/frontend-20260930.5/home_assistant_frontend-20260930.5-py3-none-any.whl" \
-    && echo "06f5131afbc9eee0fc4d4139e94fcf1d57385db0b937e145d70c73a72f393121  homeassistant/home_assistant_frontend-20260930.5-py3-none-any.whl" | sha256sum -c -
+    -o homeassistant/home_assistant_frontend-20261028.6-py3-none-any.whl \
+    "https://github.com/SirWellington/home-assistant/releases/download/frontend-20261028.6/home_assistant_frontend-20261028.6-py3-none-any.whl" \
+    && echo "7095451c11ccb0e61faafb6973a917daf658589dd797547b53cf204907f17ea5  homeassistant/home_assistant_frontend-20261028.6-py3-none-any.whl" | sha256sum -c -
 RUN \
     if ls homeassistant/home_assistant_*.whl 1> /dev/null 2>&1; then \
         uv pip install homeassistant/home_assistant_*.whl; \
