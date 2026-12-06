@@ -540,6 +540,17 @@ class Recorder(threading.Thread):
         if self.async_db_ready.done():
             return
         self.async_db_ready.set_result(True)
+
+    @callback
+    def async_set_db_not_ready(self) -> None:
+        """Database setup failed; resolve the ready future with False.
+
+        Without this, early-return paths in _run() leave async_db_ready
+        unresolved and async_setup hangs on it until the bootstrap
+        setup timeout (300 s) kills the whole recorder setup.
+        """
+        if not self.async_db_ready.done():
+            self.async_db_ready.set_result(False)
         self.async_start_executor()
 
     @callback
@@ -780,12 +791,14 @@ class Recorder(threading.Thread):
         if not setup_result:
             _LOGGER.error("Recorder setup failed, recorder shutting down")
             # Give up if we could not connect
+            self.hass.add_job(self.async_set_db_not_ready)
             return
 
         schema_status = migration.validate_db_schema(self.hass, self, self.get_session)
         if schema_status is None:
             # Give up if we could not validate the schema
             _LOGGER.error("Failed to validate schema, recorder shutting down")
+            self.hass.add_job(self.async_set_db_not_ready)
             return
         if schema_status.current_version > SCHEMA_VERSION:
             _LOGGER.error(
@@ -796,6 +809,7 @@ class Recorder(threading.Thread):
                 schema_status.current_version,
                 SCHEMA_VERSION,
             )
+            self.hass.add_job(self.async_set_db_not_ready)
             return
         self.schema_version = schema_status.current_version
 
@@ -814,6 +828,7 @@ class Recorder(threading.Thread):
             if not result:
                 self._notify_migration_failed()
                 self.migration_in_progress = False
+                self.hass.add_job(self.async_set_db_not_ready)
                 return
             self.schema_version = schema_status.current_version
 
@@ -831,6 +846,7 @@ class Recorder(threading.Thread):
         if self._wait_startup_or_shutdown() is SHUTDOWN_TASK:
             # Shutdown happened before Home Assistant finished starting
             self.migration_in_progress = False
+            self.hass.add_job(self.async_set_db_not_ready)
             # Make sure we cleanly close the run if
             # we restart before startup finishes
             return
@@ -1502,6 +1518,11 @@ class Recorder(threading.Thread):
                 # it tried to import it below.
                 with contextlib.suppress(ImportError):
                     kwargs["connect_args"]["conv"] = build_mysqldb_conv()
+        elif self.db_url.split("://")[0].startswith(("postgresql", "postgres")):
+            # Bound the driver's connection attempt so a wedged or
+            # unreachable server fails in seconds instead of blocking
+            # the recorder thread for minutes inside the handshake.
+            kwargs["connect_args"] = {"connect_timeout": 10}
 
         # Disable extended logging for non SQLite databases
         if not self.db_url.startswith(SQLITE_URL_PREFIX):
