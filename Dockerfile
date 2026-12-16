@@ -44,9 +44,9 @@ COPY requirements_all.txt home_assistant_frontend-* home_assistant_intents-* hom
 # git blob in the build context is truncated by Docker's git context
 # fetch, which breaks the zip. Download it and verify the checksum.
 RUN curl -fsSL \
-    -o homeassistant/home_assistant_frontend-20261125.5-py3-none-any.whl \
-    "https://github.com/SirWellington/home-assistant/releases/download/frontend-20261125.5/home_assistant_frontend-20261125.5-py3-none-any.whl" \
-    && echo "8f4bdb6cad93c82b0c58d21c5a21ae931fa395306a845ef9d54a9617c92d0a25  homeassistant/home_assistant_frontend-20261125.5-py3-none-any.whl" | sha256sum -c -
+    -o homeassistant/home_assistant_frontend-20261125.6-py3-none-any.whl \
+    "https://github.com/SirWellington/home-assistant/releases/download/frontend-20261125.6/home_assistant_frontend-20261125.6-py3-none-any.whl" \
+    && echo "1edf416653493c2cfcf2907391296e585701dadc0588e080d86b4c0de27975e7  homeassistant/home_assistant_frontend-20261125.6-py3-none-any.whl" | sha256sum -c -
 RUN \
     if ls homeassistant/home_assistant_*.whl 1> /dev/null 2>&1; then \
         uv pip install homeassistant/home_assistant_*.whl; \
