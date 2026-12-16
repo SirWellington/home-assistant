@@ -48,12 +48,14 @@ RUN curl -fsSL \
     "https://github.com/SirWellington/home-assistant/releases/download/frontend-20261125.6/home_assistant_frontend-20261125.6-py3-none-any.whl" \
     && echo "1edf416653493c2cfcf2907391296e585701dadc0588e080d86b4c0de27975e7  homeassistant/home_assistant_frontend-20261125.6-py3-none-any.whl" | sha256sum -c -
 RUN \
-    if ls homeassistant/home_assistant_*.whl 1> /dev/null 2>&1; then \
-        uv pip install homeassistant/home_assistant_*.whl; \
-    fi \
-    && uv pip install \
+    uv pip install \
         --no-build \
-        -r homeassistant/requirements_all.txt
+        -r homeassistant/requirements_all.txt \
+    && if ls homeassistant/home_assistant_*.whl 1> /dev/null 2>&1; then \
+        # Install the patched wheels last so they win over the
+        # requirements_all.txt pin of the upstream frontend version.
+        uv pip install homeassistant/home_assistant_*.whl; \
+    fi
 
 ## Force TCP media transport for RTSP inputs in haffmpeg
 # haffmpeg launches ffmpeg without -rtsp_transport tcp, so RTSP media is
