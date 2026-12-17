@@ -48,11 +48,18 @@ RUN curl -fsSL \
     "https://github.com/SirWellington/home-assistant/releases/download/frontend-20261125.8/home_assistant_frontend-20261125.8-py3-none-any.whl" \
     && echo "8ddf7fbe64925c43d18c74c35571418aaacfa5897f9fbd30cb5cb82ec156e95f  homeassistant/home_assistant_frontend-20261125.8-py3-none-any.whl" | sha256sum -c -
 RUN \
-    # Filter out the frontend pin: 20261125.7 is not on PyPI, the patched
-    # wheel installed below is its only source. The filtered file must stay
-    # in homeassistant/ because the requirements file includes a sibling
-    # requirements.txt by relative path.
-    grep -v '^home-assistant-frontend==' homeassistant/requirements_all.txt > /tmp/requirements_all.txt \
+    # Guard: capture the frontend pin before filtering. HA's startup
+    # requirements check pip-installs any package whose installed version
+    # differs from its pin into the container's writable layer, shadowing
+    # the patched wheel. A build-time mismatch check makes a misaligned
+    # pin fail the build instead.
+    pinned=$(awk -F'==' '/^home-assistant-frontend==/{print $2}' homeassistant/requirements_all.txt) \
+    && test -n "$pinned" \
+    # Filter out the frontend pin: the patched wheel version is not on
+    # PyPI, the wheel installed below is its only source. The filtered
+    # file must stay in homeassistant/ because the requirements file
+    # includes a sibling requirements.txt by relative path.
+    && grep -v '^home-assistant-frontend==' homeassistant/requirements_all.txt > /tmp/requirements_all.txt \
     && mv /tmp/requirements_all.txt homeassistant/requirements_all.txt \
     && uv pip install \
         --no-build \
@@ -61,7 +68,9 @@ RUN \
         # Install the patched wheels last so they win over the
         # requirements_all.txt pin of the upstream frontend version.
         uv pip install homeassistant/home_assistant_*.whl; \
-    fi
+    fi \
+    && installed=$(python3 -m pip show home-assistant-frontend | awk '/^Version:/{print $2}') \
+    && test "$installed" = "$pinned"
 
 ## Force TCP media transport for RTSP inputs in haffmpeg
 # haffmpeg launches ffmpeg without -rtsp_transport tcp, so RTSP media is
@@ -102,6 +111,13 @@ PY
 
 ## Setup Home Assistant Core
 COPY --parents LICENSE* README* homeassistant/ pyproject.toml homeassistant/
+# Guard: the frontend manifest pin must match the installed patched wheel
+# too (HA checks component manifests at startup and pip-installs a
+# mismatch into the writable layer). Fails the build on drift.
+RUN \
+    installed=$(python3 -m pip show home-assistant-frontend | awk '/^Version:/{print $2}') \
+    && pinned=$(python3 -c "import json; print(json.load(open('homeassistant/components/frontend/manifest.json'))['requirements'][0].split('==')[1])") \
+    && test "$installed" = "$pinned"
 RUN \
     uv pip install \
         -e ./homeassistant \
