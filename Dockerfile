@@ -116,7 +116,7 @@ COPY --parents LICENSE* README* homeassistant/ pyproject.toml homeassistant/
 # mismatch into the writable layer). Fails the build on drift.
 RUN \
     installed=$(python3 -m pip show home-assistant-frontend | awk '/^Version:/{print $2}') \
-    && pinned=$(python3 -c "import json; print(json.load(open('homeassistant/components/frontend/manifest.json'))['requirements'][0].split('==')[1])") \
+    && pinned=$(python3 -c "import json; print(json.load(open('homeassistant/homeassistant/components/frontend/manifest.json'))['requirements'][0].split('==')[1])") \
     && test "$installed" = "$pinned"
 RUN \
     uv pip install \
