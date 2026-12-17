@@ -48,9 +48,12 @@ RUN curl -fsSL \
     "https://github.com/SirWellington/home-assistant/releases/download/frontend-20261125.7/home_assistant_frontend-20261125.7-py3-none-any.whl" \
     && echo "d76f35ee4ef9a1325fc7c76f4ff06daa1591477faba59f7de14fb2aa3dee2369  homeassistant/home_assistant_frontend-20261125.7-py3-none-any.whl" | sha256sum -c -
 RUN \
-    uv pip install \
+    # Filter out the frontend pin: 20261125.7 is not on PyPI, the patched
+    # wheel installed below is its only source.
+    grep -v '^home-assistant-frontend==' homeassistant/requirements_all.txt > /tmp/requirements_all.txt \
+    && uv pip install \
         --no-build \
-        -r homeassistant/requirements_all.txt \
+        -r /tmp/requirements_all.txt \
     && if ls homeassistant/home_assistant_*.whl 1> /dev/null 2>&1; then \
         # Install the patched wheels last so they win over the
         # requirements_all.txt pin of the upstream frontend version.
