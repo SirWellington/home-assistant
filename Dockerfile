@@ -44,9 +44,9 @@ COPY requirements_all.txt home_assistant_frontend-* home_assistant_intents-* hom
 # git blob in the build context is truncated by Docker's git context
 # fetch, which breaks the zip. Download it and verify the checksum.
 RUN curl -fsSL \
-    -o homeassistant/home_assistant_frontend-20261125.7-py3-none-any.whl \
-    "https://github.com/SirWellington/home-assistant/releases/download/frontend-20261125.7/home_assistant_frontend-20261125.7-py3-none-any.whl" \
-    && echo "d76f35ee4ef9a1325fc7c76f4ff06daa1591477faba59f7de14fb2aa3dee2369  homeassistant/home_assistant_frontend-20261125.7-py3-none-any.whl" | sha256sum -c -
+    -o homeassistant/home_assistant_frontend-20261125.8-py3-none-any.whl \
+    "https://github.com/SirWellington/home-assistant/releases/download/frontend-20261125.8/home_assistant_frontend-20261125.8-py3-none-any.whl" \
+    && echo "8ddf7fbe64925c43d18c74c35571418aaacfa5897f9fbd30cb5cb82ec156e95f  homeassistant/home_assistant_frontend-20261125.8-py3-none-any.whl" | sha256sum -c -
 RUN \
     # Filter out the frontend pin: 20261125.7 is not on PyPI, the patched
     # wheel installed below is its only source. The filtered file must stay
